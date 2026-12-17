@@ -52,7 +52,7 @@ def _retry_after_seconds(response: requests.Response) -> float:
     """
     Read a Retry-After header (seconds form) from a response.
 
-    Returns 0 when absent or unparseable, and caps the value at
+    Returns 0 when absent or unparsable, and caps the value at
     MAX_RETRY_AFTER_SECONDS so a bad header cannot stall a run.
     """
     try:
