@@ -97,3 +97,22 @@ def test_get_api_data_records_transient_failure(monkeypatch) -> None:
     monkeypatch.setattr(requests, "request", lambda **_: _FakeResponse(404))
     assert remote.get_api_data(api_endpoint="https://example.com/b") == {}
     assert remote.REMOTE_DATA_FAILURES == []
+
+
+def test_request_with_backoff_sends_almanack_user_agent(monkeypatch) -> None:
+    """
+    Requests identify as almanack (not python-requests) and keep caller headers.
+    """
+
+    seen: list = []
+
+    def _fake_request(**kwargs):
+        seen.append(kwargs["headers"])
+        return _FakeResponse(200)
+
+    monkeypatch.setattr(requests, "request", _fake_request)
+
+    request_with_backoff("GET", "https://example.com", headers={"accept": "text/html"})
+
+    assert seen[0]["User-Agent"].startswith("almanack/")
+    assert seen[0]["accept"] == "text/html"

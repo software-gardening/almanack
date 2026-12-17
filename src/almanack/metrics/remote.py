@@ -8,11 +8,30 @@ import os
 import pathlib
 import time
 from datetime import datetime, timezone
+from importlib.metadata import PackageNotFoundError, version
 from typing import Dict, List, Optional, Set
 
 import requests
 
 LOGGER = logging.getLogger(__name__)
+
+
+def _user_agent() -> str:
+    """
+    Build the User-Agent sent with every remote request.
+
+    Some APIs (notably ecosyste.ms) block the default ``python-requests``
+    User-Agent for "excessive traffic" because it is shared by every
+    Python client, which shows up as HTTP 429 even for our first request.
+    """
+    try:
+        almanack_version = version("almanack")
+    except PackageNotFoundError:
+        almanack_version = "0.0.0"
+    return (
+        f"almanack/{almanack_version} (+https://github.com/software-gardening/almanack)"
+    )
+
 
 METRICS_TABLE = f"{pathlib.Path(__file__).parent!s}/metrics.yml"
 DATETIME_NOW = datetime.now(timezone.utc)
@@ -77,6 +96,9 @@ def request_with_backoff(  # noqa: PLR0913
     """
     if retry_statuses is None:
         retry_statuses = set(TRANSIENT_STATUSES)
+
+    # identify ourselves rather than as a generic python-requests client
+    headers = {"User-Agent": _user_agent(), **(headers or {})}
 
     for attempt in range(1, max_retries + 1):
         try:
@@ -164,10 +186,8 @@ def get_api_data(
                 headers=headers,
                 params=params,
                 timeout=300,
-                # shared CI runner IPs are often rate limited (HTTP 429),
-                # so wait long enough for the limit window to ease.
-                max_retries=5,
-                base_backoff=5,
+                max_retries=3,
+                base_backoff=2,
                 backoff_multiplier=2,
             )
             if response is None:
