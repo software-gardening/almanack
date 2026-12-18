@@ -104,7 +104,7 @@ repos:
         additional_dependencies: ["bandit[toml]"]
 
 -   repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: "v0.17.2"
+    rev: "v0.17.6"
     hooks:
       # A fast linter that checks for stylistic errors in Python code,
       # helping maintain code quality and adherence to style guidelines.
@@ -132,7 +132,7 @@ repos:
     -   id: vulture
 
 -   repo: https://github.com/nbQA-dev/nbQA
-    rev: 1.9.1
+    rev: 1.10.0
     hooks:
       # Runs Black formatting on Jupyter notebooks, ensuring code cells
       # adhere to the Black code style.
