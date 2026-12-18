@@ -21,6 +21,7 @@ from almanack.metrics.data import (
     get_table,
     process_repo_for_almanack,
 )
+from almanack.metrics.remote import REMOTE_DATA_FAILURES
 
 
 class AlmanackCLI(object):
@@ -126,11 +127,29 @@ class AlmanackCLI(object):
             )
 
         # gather failed metrics
+        REMOTE_DATA_FAILURES.clear()
         failed_metrics = gather_failed_almanack_metric_checks(
             repo_path=repo_path,
             ignore=ignore,
             exclude_paths=exclude_paths,
         )
+
+        # If remote services were unreachable or rate limited (after retries),
+        # checks which depend on their data have no answer (result None).
+        # Don't report those as failures: that would fail CI on a temporary
+        # outage rather than on the repository's own state.
+        if REMOTE_DATA_FAILURES:
+            failed_metrics = [
+                metric
+                for metric in failed_metrics
+                if metric["name"] == "repo-almanack-score"
+                or metric["result"] is not None
+            ]
+            print(  # noqa: T201
+                "Warning: remote data was temporarily unavailable "
+                f"({', '.join(sorted(set(REMOTE_DATA_FAILURES)))}); "
+                "checks that depend on it were skipped."
+            )
 
         # gather almanack score metrics
         almanack_score_metrics = next(
@@ -149,26 +168,22 @@ class AlmanackCLI(object):
             f"{almanack_score_metrics['almanack-score-denominator']})"
         )
 
-        # if we have under 1 almanack score, we have failures
-        # and show the guidance for those failures with a
-        # non-zero exit.
-        if almanack_score_metrics["almanack-score"] != 1:
-
+        # if we have failed checks, show the guidance for them
+        # with a non-zero exit.
+        failures_output_table = [
+            [
+                metric["id"],
+                metric["name"],
+                metric["correction_guidance"],
+            ]
+            for metric in failed_metrics
+            if metric["name"] != "repo-almanack-score"
+        ]
+        if failures_output_table:
             # introduce a table of output in CLI
             print(  # noqa: T201
                 "The following Software Gardening Almanack metrics may be helpful to improve your repository:"
             )
-
-            # Format the output
-            failures_output_table = [
-                [
-                    metric["id"],
-                    metric["name"],
-                    metric["correction_guidance"],
-                ]
-                for metric in failed_metrics
-                if metric["name"] != "repo-almanack-score"
-            ]
 
             # gather the max length of the ID and Name columns for use in formatting below
             max_id_length = max(len(metric[0]) for metric in failures_output_table)
