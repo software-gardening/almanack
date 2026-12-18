@@ -933,9 +933,9 @@ def compute_repo_data(  # noqa: C901, PLR0912, PLR0915
         "repo-cost-model",
     ):
         # gather data from ecosystems repo api
-        remote_repo_data = get_api_data(
-            params={"url": remote_url} if remote_url is not None else None
-        )
+        # (a repo without a remote has nothing to look up)
+        if remote_url is not None:
+            remote_repo_data = get_api_data(params={"url": remote_url})
 
     gh_workflows_data: Dict[str, Any] = {}
     if needs(
@@ -957,10 +957,8 @@ def compute_repo_data(  # noqa: C901, PLR0912, PLR0915
         "repo-code-coverage-total-lines",
         "repo-code-coverage-executed-lines",
     ):
-        if not remote_repo_data:
-            remote_repo_data = get_api_data(
-                params={"url": remote_url} if remote_url is not None else None
-            )
+        if not remote_repo_data and remote_url is not None:
+            remote_repo_data = get_api_data(params={"url": remote_url})
         # gather data on code coverage
         code_coverage = measure_coverage(
             repo=repo, primary_language=remote_repo_data.get("language", None)
