@@ -8,14 +8,58 @@ import os
 import pathlib
 import time
 from datetime import datetime, timezone
-from typing import Dict, Optional, Set
+from importlib.metadata import PackageNotFoundError, version
+from typing import Dict, List, Optional, Set
 
 import requests
 
 LOGGER = logging.getLogger(__name__)
 
+
+def _user_agent() -> str:
+    """
+    Build the User-Agent sent with every remote request.
+
+    Some APIs (notably ecosyste.ms) block the default ``python-requests``
+    User-Agent for "excessive traffic" because it is shared by every
+    Python client, which shows up as HTTP 429 even for our first request.
+    """
+    try:
+        almanack_version = version("almanack")
+    except PackageNotFoundError:
+        almanack_version = "0.0.0"
+    return (
+        f"almanack/{almanack_version} (+https://github.com/software-gardening/almanack)"
+    )
+
+
 METRICS_TABLE = f"{pathlib.Path(__file__).parent!s}/metrics.yml"
 DATETIME_NOW = datetime.now(timezone.utc)
+
+# HTTP statuses treated as temporary (worth retrying, not a definitive answer).
+TRANSIENT_STATUSES = frozenset({429, 500, 502, 503, 504})
+
+# Longest wait we will honor from a Retry-After header, in seconds.
+MAX_RETRY_AFTER_SECONDS = 60
+
+# Endpoints where get_api_data gave up because of a transient failure
+# (rate limiting, server errors, network errors) rather than a definitive
+# answer. Lets callers tell "unknown" apart from "no".
+REMOTE_DATA_FAILURES: List[str] = []
+
+
+def _retry_after_seconds(response: requests.Response) -> float:
+    """
+    Read a Retry-After header (seconds form) from a response.
+
+    Returns 0 when absent or unparsable, and caps the value at
+    MAX_RETRY_AFTER_SECONDS so a bad header cannot stall a run.
+    """
+    try:
+        wait = float(response.headers.get("Retry-After", 0))
+    except (TypeError, ValueError):
+        return 0.0
+    return min(max(wait, 0.0), MAX_RETRY_AFTER_SECONDS)
 
 
 def request_with_backoff(  # noqa: PLR0913
@@ -51,7 +95,10 @@ def request_with_backoff(  # noqa: PLR0913
         Optional[requests.Response]: The response on success, or None on failure.
     """
     if retry_statuses is None:
-        retry_statuses = {429, 500, 502, 503, 504}
+        retry_statuses = set(TRANSIENT_STATUSES)
+
+    # identify ourselves rather than as a generic python-requests client
+    headers = {"User-Agent": _user_agent(), **(headers or {})}
 
     for attempt in range(1, max_retries + 1):
         try:
@@ -69,6 +116,8 @@ def request_with_backoff(  # noqa: PLR0913
             if response.status_code in retry_statuses and attempt < max_retries:
                 # Exponential backoff limits repeated transient failures.
                 backoff = base_backoff * (backoff_multiplier ** (attempt - 1))
+                # Prefer the server's own hint (e.g. on HTTP 429) when given.
+                backoff = max(backoff, _retry_after_seconds(response))
                 LOGGER.warning(
                     f"Transient HTTP {response.status_code} for {url} "
                     f"(attempt {attempt}/{max_retries}). Retrying in {backoff} seconds..."
@@ -142,6 +191,7 @@ def get_api_data(
                 backoff_multiplier=2,
             )
             if response is None:
+                REMOTE_DATA_FAILURES.append(api_endpoint)
                 return {}
 
             # Raise an exception for HTTP errors
@@ -171,10 +221,14 @@ def get_api_data(
             else:
                 # Raise other HTTP errors immediately
                 LOGGER.info(f"Unexpected HTTP error: {httpe}")
+                # 429/5xx after retries mean "unknown", not "no such data"
+                if response.status_code in TRANSIENT_STATUSES:
+                    REMOTE_DATA_FAILURES.append(api_endpoint)
                 return {}
         except requests.RequestException as reqe:
             # Raise other non-HTTP exceptions immediately
             LOGGER.info(f"Unexpected request error: {reqe}")
+            REMOTE_DATA_FAILURES.append(api_endpoint)
             return {}
 
     LOGGER.info("All retries failed. Returning an empty response.")
