@@ -1365,9 +1365,9 @@
         <span class="s2">&quot;repo-cost-model&quot;</span><span class="p">,</span>
     <span class="p">):</span>
         <span class="c1"># gather data from ecosystems repo api</span>
-        <span class="n">remote_repo_data</span> <span class="o">=</span> <span class="n">get_api_data</span><span class="p">(</span>
-            <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;url&quot;</span><span class="p">:</span> <span class="n">remote_url</span><span class="p">}</span> <span class="k">if</span> <span class="n">remote_url</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
-        <span class="p">)</span>
+        <span class="c1"># (a repo without a remote has nothing to look up)</span>
+        <span class="k">if</span> <span class="n">remote_url</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">remote_repo_data</span> <span class="o">=</span> <span class="n">get_api_data</span><span class="p">(</span><span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;url&quot;</span><span class="p">:</span> <span class="n">remote_url</span><span class="p">})</span>
 
     <span class="n">gh_workflows_data</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="k">if</span> <span class="n">needs</span><span class="p">(</span>
@@ -1389,10 +1389,8 @@
         <span class="s2">&quot;repo-code-coverage-total-lines&quot;</span><span class="p">,</span>
         <span class="s2">&quot;repo-code-coverage-executed-lines&quot;</span><span class="p">,</span>
     <span class="p">):</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">remote_repo_data</span><span class="p">:</span>
-            <span class="n">remote_repo_data</span> <span class="o">=</span> <span class="n">get_api_data</span><span class="p">(</span>
-                <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;url&quot;</span><span class="p">:</span> <span class="n">remote_url</span><span class="p">}</span> <span class="k">if</span> <span class="n">remote_url</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
-            <span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">remote_repo_data</span> <span class="ow">and</span> <span class="n">remote_url</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">remote_repo_data</span> <span class="o">=</span> <span class="n">get_api_data</span><span class="p">(</span><span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;url&quot;</span><span class="p">:</span> <span class="n">remote_url</span><span class="p">})</span>
         <span class="c1"># gather data on code coverage</span>
         <span class="n">code_coverage</span> <span class="o">=</span> <span class="n">measure_coverage</span><span class="p">(</span>
             <span class="n">repo</span><span class="o">=</span><span class="n">repo</span><span class="p">,</span> <span class="n">primary_language</span><span class="o">=</span><span class="n">remote_repo_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;language&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>

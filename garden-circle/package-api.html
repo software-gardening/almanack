@@ -496,6 +496,8 @@
 </ul>
 </li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#module-almanack.metrics.remote">Remote</a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#almanack.metrics.remote._retry_after_seconds"><code class="docutils literal notranslate"><span class="pre">_retry_after_seconds()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#almanack.metrics.remote._user_agent"><code class="docutils literal notranslate"><span class="pre">_user_agent()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#almanack.metrics.remote.get_api_data"><code class="docutils literal notranslate"><span class="pre">get_api_data()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#almanack.metrics.remote.request_with_backoff"><code class="docutils literal notranslate"><span class="pre">request_with_backoff()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#module-almanack.metrics.entropy.calculate_entropy">Entropy</a><ul class="nav section-nav flex-column">
@@ -1592,6 +1594,23 @@ including computed summary fields:</p>
 <p>This module focuses on remote API requests
 and related aspects.</p>
 <dl class="py function">
+<dt class="sig sig-object py" id="almanack.metrics.remote._retry_after_seconds">
+<span class="sig-prename descclassname"><span class="pre">almanack.metrics.remote.</span></span><span class="sig-name descname"><span class="pre">_retry_after_seconds</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">response</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Response</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">float</span></span></span><a class="reference internal" href="../_modules/almanack/metrics/remote.html#_retry_after_seconds"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#almanack.metrics.remote._retry_after_seconds" title="Link to this definition">#</a></dt>
+<dd><p>Read a Retry-After header (seconds form) from a response.</p>
+<p>Returns 0 when absent or unparsable, and caps the value at
+MAX_RETRY_AFTER_SECONDS so a bad header cannot stall a run.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="almanack.metrics.remote._user_agent">
+<span class="sig-prename descclassname"><span class="pre">almanack.metrics.remote.</span></span><span class="sig-name descname"><span class="pre">_user_agent</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="reference internal" href="../_modules/almanack/metrics/remote.html#_user_agent"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#almanack.metrics.remote._user_agent" title="Link to this definition">#</a></dt>
+<dd><p>Build the User-Agent sent with every remote request.</p>
+<p>Some APIs (notably ecosyste.ms) block the default <code class="docutils literal notranslate"><span class="pre">python-requests</span></code>
+User-Agent for “excessive traffic” because it is shared by every
+Python client, which shows up as HTTP 429 even for our first request.</p>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="almanack.metrics.remote.get_api_data">
 <span class="sig-prename descclassname"><span class="pre">almanack.metrics.remote.</span></span><span class="sig-name descname"><span class="pre">get_api_data</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">api_endpoint</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'https://repos.ecosyste.ms/api/v1/repositories/lookup'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">params</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">str</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">dict</span></span></span><a class="reference internal" href="../_modules/almanack/metrics/remote.html#get_api_data"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#almanack.metrics.remote.get_api_data" title="Link to this definition">#</a></dt>
 <dd><p>Get data from an API based on the remote URL, with retry logic for GitHub rate limiting.</p>
@@ -2294,6 +2313,8 @@ related to the repository.</p>
 </ul>
 </li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#module-almanack.metrics.remote">Remote</a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#almanack.metrics.remote._retry_after_seconds"><code class="docutils literal notranslate"><span class="pre">_retry_after_seconds()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#almanack.metrics.remote._user_agent"><code class="docutils literal notranslate"><span class="pre">_user_agent()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#almanack.metrics.remote.get_api_data"><code class="docutils literal notranslate"><span class="pre">get_api_data()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#almanack.metrics.remote.request_with_backoff"><code class="docutils literal notranslate"><span class="pre">request_with_backoff()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#module-almanack.metrics.entropy.calculate_entropy">Entropy</a><ul class="nav section-nav flex-column">

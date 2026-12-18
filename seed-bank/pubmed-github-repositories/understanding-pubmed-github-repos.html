@@ -566,28 +566,28 @@ Data columns (total 62 columns):
  35  repo-subscribers-count                                    6024 non-null   float64
  36  repo-packages-ecosystems-count                            9587 non-null   float64
  37  repo-packages-versions-count                              9587 non-null   float64
- 38  repo-social-media-platforms-count                         9295 non-null   float64
- 39  repo-doi-valid-format                                     90 non-null     object 
- 40  repo-doi-https-resolvable                                 84 non-null     object 
- 41  repo-doi-cited-by-count                                   75 non-null     object 
- 42  repo-days-between-doi-publication-date-and-latest-commit  75 non-null     object 
- 43  repo-gh-workflow-success-ratio                            463 non-null    float64
- 44  repo-gh-workflow-succeeding-runs                          463 non-null    float64
- 45  repo-gh-workflow-failing-runs                             463 non-null    float64
- 46  repo-gh-workflow-queried-total                            463 non-null    float64
- 47  repo-code-coverage-percent                                0 non-null      object 
- 48  repo-date-of-last-coverage-run                            0 non-null      object 
- 49  repo-days-between-last-coverage-run-latest-commit         0 non-null      object 
- 50  repo-code-coverage-total-lines                            0 non-null      object 
- 51  repo-code-coverage-executed-lines                         0 non-null      object 
- 52  repo-agg-info-entropy                                     9587 non-null   float64
- 53  repo-almanack-score_json                                  9631 non-null   str    
- 54  repo-packages-ecosystems_json                             9631 non-null   str    
- 55  repo-social-media-platforms_json                          9631 non-null   str    
+ 38  repo-social-media-platforms                               0 non-null      float64
+ 39  repo-social-media-platforms-count                         9295 non-null   float64
+ 40  repo-doi-valid-format                                     90 non-null     object 
+ 41  repo-doi-https-resolvable                                 84 non-null     object 
+ 42  repo-doi-cited-by-count                                   75 non-null     object 
+ 43  repo-days-between-doi-publication-date-and-latest-commit  75 non-null     object 
+ 44  repo-gh-workflow-success-ratio                            463 non-null    float64
+ 45  repo-gh-workflow-succeeding-runs                          463 non-null    float64
+ 46  repo-gh-workflow-failing-runs                             463 non-null    float64
+ 47  repo-gh-workflow-queried-total                            463 non-null    float64
+ 48  repo-code-coverage-percent                                0 non-null      object 
+ 49  repo-date-of-last-coverage-run                            0 non-null      object 
+ 50  repo-days-between-last-coverage-run-latest-commit         0 non-null      object 
+ 51  repo-code-coverage-total-lines                            0 non-null      object 
+ 52  repo-code-coverage-executed-lines                         0 non-null      object 
+ 53  repo-agg-info-entropy                                     9587 non-null   float64
+ 54  repo-almanack-score_json                                  9631 non-null   str    
+ 55  repo-packages-ecosystems_json                             9631 non-null   str    
  56  checks_total                                              9587 non-null   float64
  57  checks_passed                                             9587 non-null   float64
  58  checks_pct                                                9587 non-null   float64
- 59  repo-social-media-platforms                               0 non-null      float64
+ 59  repo-social-media-platforms_json                          9631 non-null   str    
  60  almanack_error                                            6000 non-null   str    
  61  repo-doi-grants_json                                      4200 non-null   str    
 dtypes: float64(35), object(15), str(12)
@@ -631,8 +631,8 @@ Sustained, incremental updates help prevent this stagnation and ensure that a pr
 </div>
 <div class="cell_output docutils container">
 <div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>dormant
-True     9337
-False     294
+True     9587
+False      44
 Name: count, dtype: int64
 </pre></div>
 </div>
@@ -659,7 +659,7 @@ Name: count, dtype: int64
 </div>
 </div>
 <div class="cell_output docutils container">
-<img alt="../../_images/123dda62be7364e2aaf952c39f929e72ee59fdee986941740a30a6d52c2f502a.png" src="../../_images/123dda62be7364e2aaf952c39f929e72ee59fdee986941740a30a6d52c2f502a.png" />
+<img alt="../../_images/15d77c2da2d83e9fcd60f8a73a1c0cf812d55fb5cd592300c091d39d154ffcae.png" src="../../_images/15d77c2da2d83e9fcd60f8a73a1c0cf812d55fb5cd592300c091d39d154ffcae.png" />
 </div>
 </div>
 </section>
@@ -732,7 +732,7 @@ Primary language is determined as the language which has the most lines of code 
 </div>
 </div>
 <div class="cell_output docutils container">
-<img alt="../../_images/1791a252e097580114c43ed89c39e52b46c05ba16552083bfd77c7a96330cfa2.png" src="../../_images/1791a252e097580114c43ed89c39e52b46c05ba16552083bfd77c7a96330cfa2.png" />
+<img alt="../../_images/920c0990b4d2387fae4898e100a94b08670428e2687356898db63d9abded107c.png" src="../../_images/920c0990b4d2387fae4898e100a94b08670428e2687356898db63d9abded107c.png" />
 </div>
 </div>
 </section>
@@ -781,7 +781,7 @@ Primary language is determined as the language which has the most lines of code 
 </div>
 </div>
 <div class="cell_output docutils container">
-<img alt="../../_images/3c06750addfe66af9d474de1e502336a94c03c64604e1fbea52ba40cb3967fe6.png" src="../../_images/3c06750addfe66af9d474de1e502336a94c03c64604e1fbea52ba40cb3967fe6.png" />
+<img alt="../../_images/df88c2f6c31ac4e80318c1b495efa1e59cf6dd2bf6944d8ddb848e9a25876b05.png" src="../../_images/df88c2f6c31ac4e80318c1b495efa1e59cf6dd2bf6944d8ddb848e9a25876b05.png" />
 </div>
 </div>
 </section>
@@ -815,7 +815,7 @@ Primary language is determined as the language which has the most lines of code 
 </div>
 </div>
 <div class="cell_output docutils container">
-<img alt="../../_images/81e6e729964bb3f51c86443ed036711a9f11cdb839c40fe4a01d38ab74aa034c.png" src="../../_images/81e6e729964bb3f51c86443ed036711a9f11cdb839c40fe4a01d38ab74aa034c.png" />
+<img alt="../../_images/ef816583e218870cd4e18b91baaa1d6a980df742690de0cf2a849eadbd319bec.png" src="../../_images/ef816583e218870cd4e18b91baaa1d6a980df742690de0cf2a849eadbd319bec.png" />
 </div>
 </div>
 </section>
@@ -857,7 +857,7 @@ Primary language is determined as the language which has the most lines of code 
 </div>
 </div>
 <div class="cell_output docutils container">
-<img alt="../../_images/7ba7daa993097bb4bed7f026ffd61b796c04172c01dedbc786a530994c2bf2b2.png" src="../../_images/7ba7daa993097bb4bed7f026ffd61b796c04172c01dedbc786a530994c2bf2b2.png" />
+<img alt="../../_images/91f8a9eabd567c737424d4d75b4001b645ce61a642c9255fad3dd59b91acf8ab.png" src="../../_images/91f8a9eabd567c737424d4d75b4001b645ce61a642c9255fad3dd59b91acf8ab.png" />
 </div>
 </div>
 </section>
@@ -904,7 +904,7 @@ Primary language is determined as the language which has the most lines of code 
 </div>
 </div>
 <div class="cell_output docutils container">
-<img alt="../../_images/4fa17bc2ee1736e93da7b24e0f083253f3cc1948f029168e303dd99b92266225.png" src="../../_images/4fa17bc2ee1736e93da7b24e0f083253f3cc1948f029168e303dd99b92266225.png" />
+<img alt="../../_images/552ea790ed1bf826c8498164900cdf3825b489539a2dd708bc4f9e097836e88b.png" src="../../_images/552ea790ed1bf826c8498164900cdf3825b489539a2dd708bc4f9e097836e88b.png" />
 </div>
 </div>
 </section>
@@ -945,7 +945,7 @@ Primary language is determined as the language which has the most lines of code 
 </div>
 </div>
 <div class="cell_output docutils container">
-<img alt="../../_images/1df34bd95401d9917ba1d1375fbcd55ce615efc25ad3e552f2fb208929b68a83.png" src="../../_images/1df34bd95401d9917ba1d1375fbcd55ce615efc25ad3e552f2fb208929b68a83.png" />
+<img alt="../../_images/e414ad67bdddd85410b672dceedb2a8ceff2c386190d34c333a4703f5c7fe810.png" src="../../_images/e414ad67bdddd85410b672dceedb2a8ceff2c386190d34c333a4703f5c7fe810.png" />
 </div>
 </div>
 </section>
@@ -997,7 +997,7 @@ Primary language is determined as the language which has the most lines of code 
 </div>
 </div>
 <div class="cell_output docutils container">
-<img alt="../../_images/6976f9fbaf900f00bed8d4c38c4172c88bc8de3a0b4334d75a4125c8da8c447d.png" src="../../_images/6976f9fbaf900f00bed8d4c38c4172c88bc8de3a0b4334d75a4125c8da8c447d.png" />
+<img alt="../../_images/bc7a2218fc14d8180a02856620ddd6bee0e9bb89bcb92822d9ba8b96621e3c24.png" src="../../_images/bc7a2218fc14d8180a02856620ddd6bee0e9bb89bcb92822d9ba8b96621e3c24.png" />
 </div>
 </div>
 <span class="target" id="id1"></span></section>
