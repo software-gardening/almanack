@@ -142,6 +142,8 @@ repos:
       # cells for consistency.
     -   id: nbqa-isort
         args: ["--float-to-top"]
+        # keep the misplaced imports in notebooks used as test data
+        exclude: ^tests/data/jupyter-book/
 -   repo: https://github.com/aristanetworks/j2lint
     rev: v1.3.0
     hooks:

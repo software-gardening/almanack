@@ -52,6 +52,7 @@ from almanack.metrics.garden_lattice.practicality import (
 from almanack.metrics.garden_lattice.understanding import includes_common_docs
 from almanack.metrics.notebooks import (
     check_ipynb_code_exec_order,
+    check_ipynb_import_calls,
     get_nb_contents,
 )
 from almanack.metrics.remote import get_api_data
@@ -1347,26 +1348,36 @@ def compute_repo_data(  # noqa: C901, PLR0912, PLR0915
     ignore_dirs = [".venv"]
 
     failed_notebook_exec_order = []
-    notebook_exec_order_checked = False
-    if needs("repo-check-notebook-exec-order"):
-        notebook_exec_order_checked = True
+    failed_notebook_import_calls = []
+    notebook_exec_order_checked = needs("repo-check-notebook-exec-order")
+    notebook_import_calls_checked = needs("repo-check-notebook-import-calls")
+    if notebook_exec_order_checked or notebook_import_calls_checked:
         notebook_cells = get_nb_contents(
             repo_path=repo_path,
             ignore_dirs=ignore_dirs,
             ignore_paths=exclude_paths,
         )
         for notebook_path, cells in notebook_cells.items():
-            if check_ipynb_code_exec_order(nb_cells=cells):
-                continue
             try:
-                failed_notebook_exec_order.append(
-                    str(notebook_path.relative_to(repo_path))
-                )
+                notebook_name = str(notebook_path.relative_to(repo_path))
             except ValueError:
-                failed_notebook_exec_order.append(str(notebook_path))
+                notebook_name = str(notebook_path)
+            if notebook_exec_order_checked and not check_ipynb_code_exec_order(
+                nb_cells=cells
+            ):
+                failed_notebook_exec_order.append(notebook_name)
+            if notebook_import_calls_checked and not check_ipynb_import_calls(
+                nb_cells=cells
+            ):
+                failed_notebook_import_calls.append(notebook_name)
         if failed_notebook_exec_order:
             LOGGER.debug(
                 "Notebook execution order failures: %s", failed_notebook_exec_order
+            )
+        if failed_notebook_import_calls:
+            LOGGER.debug(
+                "Notebooks with imports outside the first code cell: %s",
+                failed_notebook_import_calls,
             )
 
     # Return the data structure
@@ -1576,6 +1587,11 @@ def compute_repo_data(  # noqa: C901, PLR0912, PLR0915
         ),
         "repo-check-notebook-exec-order": (
             (not failed_notebook_exec_order) if notebook_exec_order_checked else None
+        ),
+        "repo-check-notebook-import-calls": (
+            (not failed_notebook_import_calls)
+            if notebook_import_calls_checked
+            else None
         ),
     }
 

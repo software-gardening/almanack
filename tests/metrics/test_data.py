@@ -3,6 +3,7 @@ Testing metrics/data functionality
 """
 
 import builtins
+import json
 import pathlib
 from datetime import date, datetime, timedelta, timezone
 from importlib.metadata import version
@@ -292,6 +293,32 @@ def test_compute_repo_data_skips_entropy_collection_when_not_required(
     assert repo_data["repo-unique-funders-count-of-citing-works"] is None
     assert repo_data["repo-unique-funders-count-combined"] is None
     assert repo_data["repo-check-notebook-exec-order"] is None
+    assert repo_data["repo-check-notebook-import-calls"] is None
+
+
+def test_compute_repo_data_notebook_import_calls(tmp_path: pathlib.Path) -> None:
+    """Test that a notebook with a misplaced import fails only the import check."""
+    notebook = {
+        "cells": [
+            {"cell_type": "code", "execution_count": 1, "source": ["value = 1"]},
+            {"cell_type": "code", "execution_count": 2, "source": ["import math"]},
+        ]
+    }
+    repo_setup(
+        repo_path=tmp_path,
+        files=[{"files": {"analysis.ipynb": json.dumps(notebook)}}],
+    )
+
+    repo_data = compute_repo_data(
+        str(tmp_path),
+        required_metric_names={
+            "repo-check-notebook-exec-order",
+            "repo-check-notebook-import-calls",
+        },
+    )
+
+    assert repo_data["repo-check-notebook-exec-order"] is True
+    assert repo_data["repo-check-notebook-import-calls"] is False
 
 
 def test_metrics_yaml():

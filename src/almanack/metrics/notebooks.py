@@ -1,7 +1,9 @@
+import ast
 import fnmatch
 import json
 import logging
 import pathlib
+import re
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Sequence, Union
 
@@ -9,7 +11,7 @@ from typing import Dict, List, Optional, Sequence, Union
 @dataclass
 class JupyterCell:
     """Data class representing a Jupyter notebook cell, containing
-    information about its type and execution count.
+    information about its type, execution count, and source.
 
     Attributes
     ----------
@@ -18,10 +20,13 @@ class JupyterCell:
     execution_count : Union[int, None]
         The execution count of the cell, indicating the order in which
         the code cells were run.
+    source : str
+        The source content of the cell.
     """
 
     cell_type: str
     execution_count: Union[int, None]
+    source: str = ""
 
 
 def _create_jupyter_cell(cell: dict) -> JupyterCell:
@@ -36,12 +41,17 @@ def _create_jupyter_cell(cell: dict) -> JupyterCell:
     Returns
     -------
     JupyterCell
-        A JupyterCell object with cell type and execution count.
+        A JupyterCell object with cell type, execution count, and source.
     """
     cell_type = cell["cell_type"]
     execution_count = cell.get("execution_count") if cell_type == "code" else None
 
-    return JupyterCell(cell_type=cell_type, execution_count=execution_count)
+    return JupyterCell(
+        cell_type=cell_type,
+        execution_count=execution_count,
+        # notebook JSON stores source as either a string or a list of lines
+        source="".join(cell.get("source", "")),
+    )
 
 
 @dataclass
@@ -262,3 +272,62 @@ def check_ipynb_code_exec_order(nb_cells: List[JupyterCell]) -> bool:
     # Check if execution counts form a consecutive sequence starting from 1
     expected_sequence = list(range(1, len(execution_counts) + 1))
     return execution_counts == expected_sequence
+
+
+def _has_imports_in_cell(cell_source: str) -> bool:
+    """
+    Checks if a code cell contains import statements, including nested ones.
+
+    Parameters
+    ----------
+    cell_source : str
+        The source code of the cell.
+
+    Returns
+    -------
+    bool
+        True if the cell contains an import statement, False otherwise. Returns
+        False for cells which are not valid Python (for example, `%%bash` cells).
+    """
+    # avoid the cost of parsing cells which cannot contain an import
+    if "import" not in cell_source:
+        return False
+
+    # shortcut: only handles magics which start a line, extend the pattern if
+    # cells mixing imports with `files = !ls` or `name?` need to be detected
+    source_without_magics = re.sub(
+        r"^([ \t]*)[%!].*", r"\1pass", cell_source, flags=re.MULTILINE
+    )
+
+    # try the original source first, as valid Python lines may start with `%`
+    for python_source in (cell_source, source_without_magics):
+        try:
+            syntax_tree = ast.parse(python_source)
+        # ValueError is raised for null bytes on Python 3.11
+        except (SyntaxError, ValueError):
+            continue
+        return any(
+            isinstance(node, (ast.Import, ast.ImportFrom))
+            for node in ast.walk(syntax_tree)
+        )
+
+    return False
+
+
+def check_ipynb_import_calls(nb_cells: List[JupyterCell]) -> bool:
+    """
+    Checks if all imports in a Jupyter notebook are in the first code cell.
+
+    Parameters
+    ----------
+    nb_cells : List[JupyterCell]
+        List of JupyterCell objects representing cells in the notebook.
+
+    Returns
+    -------
+    bool
+        True if no code cell after the first contains an import statement,
+        False otherwise. Returns True for notebooks with no imports.
+    """
+    code_cells = [cell for cell in nb_cells if cell.cell_type == "code"]
+    return not any(_has_imports_in_cell(cell.source) for cell in code_cells[1:])
