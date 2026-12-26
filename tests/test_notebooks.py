@@ -54,13 +54,13 @@ class TestJupyterCell:
 
     def test_jupyter_cell_creation(self):
         """Test creating a JupyterCell object."""
-        cell = JupyterCell(cell_type="code", execution_count=1, source="print('hello')")
+        cell = JupyterCell(cell_type="code", execution_count=1)
         assert cell.cell_type == "code"
         assert cell.execution_count == 1
 
     def test_jupyter_cell_markdown(self):
         """Test creating a markdown JupyterCell object."""
-        cell = JupyterCell(cell_type="markdown", execution_count=None, source="# Title")
+        cell = JupyterCell(cell_type="markdown", execution_count=None)
         assert cell.cell_type == "markdown"
         assert cell.execution_count is None
 
@@ -270,41 +270,41 @@ class TestCheckNbCodeExecOrder:
     def test_ordered_execution(self):
         """Test with properly ordered execution counts."""
         cells = [
-            JupyterCell("markdown", None, "# Title"),
-            JupyterCell("code", 1, "x = 1"),
-            JupyterCell("code", 2, "y = 2"),
-            JupyterCell("markdown", None, "## Section"),
-            JupyterCell("code", 3, "z = 3"),
-            JupyterCell("code", 4, "w = 4"),
+            JupyterCell("markdown", None),
+            JupyterCell("code", 1),
+            JupyterCell("code", 2),
+            JupyterCell("markdown", None),
+            JupyterCell("code", 3),
+            JupyterCell("code", 4),
         ]
         assert check_ipynb_code_exec_order(cells) is True
 
     def test_unordered_execution(self):
         """Test with unordered execution counts."""
         cells = [
-            JupyterCell("markdown", None, "# Title"),
-            JupyterCell("code", 1, "x = 1"),
-            JupyterCell("code", 5, "y = 5"),  # Out of order
-            JupyterCell("markdown", None, "## Section"),
-            JupyterCell("code", 3, "z = 3"),  # Out of order
-            JupyterCell("code", 6, "w = 6"),
+            JupyterCell("markdown", None),
+            JupyterCell("code", 1),
+            JupyterCell("code", 5),  # Out of order
+            JupyterCell("markdown", None),
+            JupyterCell("code", 3),  # Out of order
+            JupyterCell("code", 6),
         ]
         assert check_ipynb_code_exec_order(cells) is False
 
     def test_no_code_cells(self):
         """Test with no code cells."""
         cells = [
-            JupyterCell("markdown", None, "# Title"),
-            JupyterCell("markdown", None, "## Section"),
+            JupyterCell("markdown", None),
+            JupyterCell("markdown", None),
         ]
         assert check_ipynb_code_exec_order(cells) is True
 
     def test_no_executed_code_cells(self):
         """Test with code cells that haven't been executed (None execution counts)."""
         cells = [
-            JupyterCell("markdown", None, "# Title"),
-            JupyterCell("code", None, "x = 1"),
-            JupyterCell("code", None, "y = 2"),
+            JupyterCell("markdown", None),
+            JupyterCell("code", None),
+            JupyterCell("code", None),
         ]
         # None execution counts indicate unexecuted cells, which returns False
         assert check_ipynb_code_exec_order(cells) is False
@@ -312,9 +312,9 @@ class TestCheckNbCodeExecOrder:
     def test_mixed_executed_unexecuted_cells(self):
         """Test with mix of executed and unexecuted code cells."""
         cells = [
-            JupyterCell("code", 1, "x = 1"),
-            JupyterCell("code", None, "y = 2"),  # Unexecuted
-            JupyterCell("code", 2, "z = 3"),
+            JupyterCell("code", 1),
+            JupyterCell("code", None),  # Unexecuted
+            JupyterCell("code", 2),
         ]
         # Any None execution count causes the function to return False
         assert check_ipynb_code_exec_order(cells) is False
@@ -325,20 +325,20 @@ class TestCheckNbCodeExecOrder:
 
     def test_single_code_cell(self):
         """Test with single executed code cell."""
-        cells = [JupyterCell("code", 1, "x = 1")]
+        cells = [JupyterCell("code", 1)]
         assert check_ipynb_code_exec_order(cells) is True
 
     def test_single_code_cell_wrong_start(self):
         """Test with single code cell not starting at 1."""
-        cells = [JupyterCell("code", 5, "x = 1")]
+        cells = [JupyterCell("code", 5)]
         assert check_ipynb_code_exec_order(cells) is False
 
     def test_gap_in_execution_sequence(self):
         """Test with gap in execution sequence."""
         cells = [
-            JupyterCell("code", 1, "x = 1"),
-            JupyterCell("code", 2, "y = 2"),
-            JupyterCell("code", 4, "z = 4"),  # Gap: missing 3
+            JupyterCell("code", 1),
+            JupyterCell("code", 2),
+            JupyterCell("code", 4),  # Gap: missing 3
         ]
         assert check_ipynb_code_exec_order(cells) is False
 
@@ -368,8 +368,7 @@ class TestHasImportsInCell:
         assert _has_imports_in_cell("# import numpy as np") is False
 
     def test_import_in_string(self):
-        """Test that imports in strings are detected (AST limitation)."""
-        # AST will not detect this as an import statement
+        """Test that imports in strings are not detected."""
         source = 'my_string = "import numpy as np"'
         assert _has_imports_in_cell(source) is False
 
@@ -388,40 +387,25 @@ class TestHasImportsInCell:
         source = '"""This is just a docstring\nWith multiple lines"""'
         assert _has_imports_in_cell(source) is False
 
-    def test_incomplete_code_with_import(self):
-        """Test fallback for incomplete code containing imports."""
-        source = "if True\n    import numpy as np"  # Syntax error
-        # Falls back to heuristic which should detect this
-        assert _has_imports_in_cell(source) is True
-
-    def test_fallback_with_docstring_and_import(self):
-        """Test fallback heuristic with docstrings and imports."""
-        # This will cause AST parsing to fail and use fallback (missing colon after if)
-        source = '''if True
-"""
-This is a docstring
-"""
-import pandas as pd'''
-        assert _has_imports_in_cell(source) is True
-
-    def test_fallback_with_multiline_docstring_no_import(self):
-        """Test fallback heuristic with multiline docstring but no imports."""
-        source = '''if True
-"""This is a docstring\nWith multiple lines"""
-x = 5'''
-        assert _has_imports_in_cell(source) is False
-
-    def test_fallback_inside_docstring_import(self):
-        """Test that imports inside docstrings are ignored by fallback."""
-        source = '''if True
-"""\nimport should be ignored here\n"""
-x = 5'''
-        assert _has_imports_in_cell(source) is False
-
-    def test_fallback_comment_with_import(self):
-        """Test fallback with comments containing import keyword."""
-        source = "if True  # Missing colon\n# import is just a comment\nfrom typing import List"
-        assert _has_imports_in_cell(source) is True
+    @pytest.mark.parametrize(
+        ("cell_source", "expected"),
+        [
+            # magics alongside Python code
+            ("%%time\nimport pandas as pd", True),
+            ("if True:\n    !pip install pandas\nimport pandas as pd", True),
+            ('%matplotlib inline\ntext = """\nimport pandas\n"""', False),
+            # valid Python with a line which looks like a magic
+            ("import math\nremainder = (5\n% 2)", True),
+            # nested imports
+            ("def load():\n    import pandas as pd", True),
+            # content which is not Python
+            ("%%bash\necho import pandas", False),
+            ("import pandas\0", False),
+        ],
+    )
+    def test_magics_nesting_and_invalid_python(self, cell_source, expected):
+        """Test cells which need more than a plain top-level parse."""
+        assert _has_imports_in_cell(cell_source) is expected
 
 
 class TestCheckIpynbImportsCalls:

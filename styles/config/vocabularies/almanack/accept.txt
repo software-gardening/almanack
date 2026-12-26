@@ -24,9 +24,12 @@ docsite
 OSSci
 Zenodo
 Typst
+uv
 Lato
 Vollkorn
 Dietmar
 Rabich
 Naturschutzgebiet
 Anschutz
+primum
+nocere

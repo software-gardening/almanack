@@ -4,23 +4,16 @@ This module computes data for GitHub Repositories
 
 import ast
 import configparser
-import importlib
 import json
 import logging
 import pathlib
 import shutil
-import sys
 import tempfile
+import tomllib
 from datetime import datetime, timedelta, timezone
+from importlib.metadata import PackageNotFoundError, version
 from typing import Any, Dict, List, Optional, Tuple, Union
 from urllib.parse import urlparse
-
-# tomllib was added to the standard library in Python 3.11; for 3.10 we fall
-# back to the third-party tomli backport which exposes the same API.
-if sys.version_info >= (3, 11):
-    import tomllib
-else:
-    import tomli as tomllib
 
 import defusedxml.ElementTree as ET
 import pandas as pd
@@ -941,9 +934,9 @@ def compute_repo_data(  # noqa: C901, PLR0912, PLR0915
         "repo-cost-model",
     ):
         # gather data from ecosystems repo api
-        remote_repo_data = get_api_data(
-            params={"url": remote_url} if remote_url is not None else None
-        )
+        # (a repo without a remote has nothing to look up)
+        if remote_url is not None:
+            remote_repo_data = get_api_data(params={"url": remote_url})
 
     gh_workflows_data: Dict[str, Any] = {}
     if needs(
@@ -965,10 +958,8 @@ def compute_repo_data(  # noqa: C901, PLR0912, PLR0915
         "repo-code-coverage-total-lines",
         "repo-code-coverage-executed-lines",
     ):
-        if not remote_repo_data:
-            remote_repo_data = get_api_data(
-                params={"url": remote_url} if remote_url is not None else None
-            )
+        if not remote_repo_data and remote_url is not None:
+            remote_repo_data = get_api_data(params={"url": remote_url})
         # gather data on code coverage
         code_coverage = measure_coverage(
             repo=repo, primary_language=remote_repo_data.get("language", None)
@@ -1356,49 +1347,38 @@ def compute_repo_data(  # noqa: C901, PLR0912, PLR0915
     # collect notebook cell data
     ignore_dirs = [".venv"]
 
-    # notebook checks below
-    notebook_cells = get_nb_contents(
-        repo_path=repo_path,
-        ignore_dirs=ignore_dirs,
-        ignore_paths=exclude_paths,
-    )
     failed_notebook_exec_order = []
-    notebook_exec_order_checked = False
-    if needs("repo-check-notebook-exec-order"):
-        notebook_exec_order_checked = True
+    failed_notebook_import_calls = []
+    notebook_exec_order_checked = needs("repo-check-notebook-exec-order")
+    notebook_import_calls_checked = needs("repo-check-notebook-import-calls")
+    if notebook_exec_order_checked or notebook_import_calls_checked:
         notebook_cells = get_nb_contents(
             repo_path=repo_path,
             ignore_dirs=ignore_dirs,
             ignore_paths=exclude_paths,
         )
         for notebook_path, cells in notebook_cells.items():
-            if check_ipynb_code_exec_order(nb_cells=cells):
-                continue
             try:
-                failed_notebook_exec_order.append(
-                    str(notebook_path.relative_to(repo_path))
-                )
+                notebook_name = str(notebook_path.relative_to(repo_path))
             except ValueError:
-                failed_notebook_exec_order.append(str(notebook_path))
+                notebook_name = str(notebook_path)
+            if notebook_exec_order_checked and not check_ipynb_code_exec_order(
+                nb_cells=cells
+            ):
+                failed_notebook_exec_order.append(notebook_name)
+            if notebook_import_calls_checked and not check_ipynb_import_calls(
+                nb_cells=cells
+            ):
+                failed_notebook_import_calls.append(notebook_name)
         if failed_notebook_exec_order:
             LOGGER.debug(
                 "Notebook execution order failures: %s", failed_notebook_exec_order
             )
-
-    # check that import calls are in the first code cell for all notebooks
-    failed_import_checks = []
-    for notebook_path, cells in notebook_cells.items():
-        if check_ipynb_import_calls(nb_cells=cells):
-            continue
-        try:
-            failed_import_checks.append(str(notebook_path.relative_to(repo_path)))
-        except ValueError:
-            failed_import_checks.append(str(notebook_path))
-    if failed_import_checks:
-        LOGGER.debug(
-            "Notebooks with import calls not in the first code cell %s",
-            failed_import_checks,
-        )
+        if failed_notebook_import_calls:
+            LOGGER.debug(
+                "Notebooks with imports outside the first code cell: %s",
+                failed_notebook_import_calls,
+            )
 
     # Return the data structure
     return {
@@ -1607,6 +1587,11 @@ def compute_repo_data(  # noqa: C901, PLR0912, PLR0915
         ),
         "repo-check-notebook-exec-order": (
             (not failed_notebook_exec_order) if notebook_exec_order_checked else None
+        ),
+        "repo-check-notebook-import-calls": (
+            (not failed_notebook_import_calls)
+            if notebook_import_calls_checked
+            else None
         ),
     }
 
@@ -1849,8 +1834,7 @@ def process_repo_for_almanack(
 
 def _get_almanack_version() -> str:
     """
-    Seeks the current version of almanack using either pkg_resources
-    or dunamai to determine the current version being used.
+    Seeks the current version of almanack from package metadata.
 
     Returns:
         str
@@ -1858,17 +1842,9 @@ def _get_almanack_version() -> str:
     """
 
     try:
-        # attempt to gather the development version from dunamai
-        # for scenarios where almanack from source is used.
-        dunamai = importlib.import_module("dunamai")
-
-        return dunamai.Version.from_any_vcs().serialize()
-    except (RuntimeError, ModuleNotFoundError):
-        # else grab a static version from __init__.py
-        # for scenarios where the built/packaged almanack is used.
-        almanack = importlib.import_module("almanack")
-
-        return almanack.__version__
+        return version("almanack")
+    except PackageNotFoundError:
+        return "0.0.0"
 
 
 def get_github_build_metrics(

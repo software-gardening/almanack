@@ -5,9 +5,12 @@ Tests CLI functionality.
 import json
 
 import pandas as pd
+import pytest
 import yaml
 
+from almanack import cli
 from almanack.metrics.data import METRICS_TABLE
+from almanack.metrics.remote import REMOTE_DATA_FAILURES
 from tests.data.almanack.repo_setup.create_repo import repo_setup
 
 from .utils import run_cli_command
@@ -74,6 +77,13 @@ def test_cli_almanack_table(tmp_path):
     # remove datetime focused results
     results2 = [val for val in results2 if val["name"] != "almanack-table-datetime"]
     results = [val for val in results if val["name"] != "almanack-table-datetime"]
+
+    # remove metrics which depend on live external API calls (OpenAlex) so
+    # transient network or API failures don't cause the two table runs to
+    # disagree even though the CLI behaved identically.
+    live_api_metrics = ["repo-software-mentions-count", "repo-software-mentions"]
+    results2 = [val for val in results2 if val["name"] not in live_api_metrics]
+    results = [val for val in results if val["name"] not in live_api_metrics]
 
     assert results == results2
 
@@ -179,3 +189,59 @@ def test_cli_almanack_batch(tmp_path):
     df = pd.read_parquet(output_path)
     assert len(df) == 1
     assert "Repository URL" in df.columns
+
+
+def test_cli_check_skips_unknown_results_when_remote_unavailable(monkeypatch, capsys):
+    """
+    `almanack check` must not fail on checks whose remote data could not be
+    fetched (rate limiting or outage), but must still fail on real failures.
+    """
+
+    score = {
+        "name": "repo-almanack-score",
+        "result": {
+            "almanack-score": 0.5,
+            "almanack-score-numerator": 1,
+            "almanack-score-denominator": 2,
+        },
+    }
+    unknown = {
+        "name": "repo-uses-issues",
+        "id": "SGA-GL-0015",
+        "correction_guidance": "Use issues.",
+        "result": None,
+    }
+    real_failure = {
+        "name": "repo-has-readme",
+        "id": "SGA-GL-0001",
+        "correction_guidance": "Add a README.",
+        "result": False,
+    }
+
+    def run_check(metrics, remote_down):
+        def fake_gather(**_):
+            if remote_down:
+                REMOTE_DATA_FAILURES.append("https://repos.ecosyste.ms/lookup")
+            return metrics
+
+        monkeypatch.setattr(cli, "gather_failed_almanack_metric_checks", fake_gather)
+        with pytest.raises(SystemExit) as exc:
+            cli.AlmanackCLI().check(repo_path=".")
+        return exc.value.code, capsys.readouterr().out
+
+    # remote down: unknown result is skipped, so no failure
+    code, out = run_check([score, unknown], remote_down=True)
+    assert code == 0
+    assert "temporarily unavailable" in out
+    assert "SGA-GL-0015" not in out
+
+    # remote down: a definite failure still fails
+    code, out = run_check([score, unknown, real_failure], remote_down=True)
+    assert code == 2
+    assert "SGA-GL-0001" in out
+    assert "SGA-GL-0015" not in out
+
+    # remote fine: unknown result still counts as a failure (unchanged)
+    code, out = run_check([score, unknown], remote_down=False)
+    assert code == 2
+    assert "SGA-GL-0015" in out

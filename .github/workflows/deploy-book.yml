@@ -9,25 +9,25 @@ on:
 
 jobs:
   deploy-book:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     # only build and deploy docs if the actor is not dependabot
     if: ${{ github.actor != 'dependabot[bot]' }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Install python env
         uses: ./.github/actions/install-python-env
       - name: Install playwright chromium
         run: |
-          poetry run playwright install --with-deps chromium
+          uv run --all-groups playwright install --with-deps chromium
       - name: Build the jupyter book content
         run: |
-          poetry run poe build-book
+          uv run --all-groups poe build-book
       - name: Build a PDF from the HTML content
         run: |
-          poetry run poe build-book-pdf
+          uv run --all-groups poe build-book-pdf
       - name: Copy and rename the PDF to the HTML dir
         run: |
           cp src/_pdfbuild/_build/pdf/book.pdf \

@@ -14,17 +14,17 @@ jobs:
     # dependabot-pre-commit.yml workflow.
     if: ${{ github.event_name != 'pull_request' ||
       github.actor != 'dependabot[bot]' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Install python env
         uses: ./.github/actions/install-python-env
       - name: Install vale dependencies
         run: |
-          poetry run vale sync
+          uv run --all-groups vale sync
       # run pre-commmit checks using prek for faster execution
-      - uses: j178/prek-action@v2
+      - uses: j178/prek-action@v3.1.2
         id: pre_commit
       # run pre-commit ci lite for automated fixes
-      - uses: pre-commit-ci/lite-action@v1.1.0
+      - uses: pre-commit-ci/lite-action@v1.2.0
         if: ${{ !cancelled() && steps.pre_commit.outcome == 'failure' }}

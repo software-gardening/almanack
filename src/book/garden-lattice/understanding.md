@@ -95,7 +95,7 @@ Oftentimes this type of documentation is provided through a "documentation websi
 
 Such documentation should strive to ensure that both novice and seasoned contributors can grasp the project's complexities and contribute effectively by delivering valuable information.
 Writing valuable content entails conveying information that the code alone cannot communicate to the user {cite:p}`henney_97_2010`.
-In addition to increased value from understanding, software tends to be more extensively utilized when developers offer more comprehensive documentation {cite:p}`afiaz_evaluation_2023`.
+In addition to increased value from understanding, software tends to be more extensively used when developers offer more comprehensive documentation {cite:p}`afiaz_evaluation_2023`.
 Just as a thriving garden benefits from meticulous care instructions and shared horticultural knowledge, a project flourishes when its documentation offers a clear and thorough guide to its inner workings, nurturing a collaborative and informed community.
 
 Project documentation often exists within a dedicated `docs` directory where the materials may be created and versioned distinctly from other code.
