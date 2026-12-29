@@ -20,7 +20,8 @@ LOGGER = logging.getLogger(__name__)
 def includes_common_docs(repo: pygit2.Repository) -> bool:
     """
     Check whether the repo includes common documentation files and directories
-    associated with building docsites.
+    associated with building docsites. Matching is case-insensitive across both
+    directory and file names.
 
     Args:
         repo (pygit2.Repository):
@@ -47,9 +48,18 @@ def includes_common_docs(repo: pygit2.Repository) -> bool:
         "docs/src/index.md",
     ]
 
-    # Check each documentation path using the find_file function
+    # Check each documentation path case-insensitively without appending
+    # extra extensions (all paths above already specify their exact extension).
     for doc_path in common_docs_paths:
-        if find_file(repo=repo, filepath=doc_path) is not None:
+        if (
+            find_file(
+                repo=repo,
+                filepath=doc_path,
+                case_insensitive=True,
+                extensions=[""],
+            )
+            is not None
+        ):
             return True  # Return True as soon as we find any of the files
 
     # otherwise return false as we didn't find documentation

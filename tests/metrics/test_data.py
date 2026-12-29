@@ -644,12 +644,59 @@ def test_commit_frequency_data(  # noqa: PLR0913, PLR0917
             {
                 "files": {
                     "docs/mkdoc.yml": "Not a valid mkdocs file",
-                    "docs/INDEX.md": "# Not a documentation index",
+                    "docs/notes.md": "# Not a documentation index",
+                    "docs/conf.py.txt": "# Extra extension should not match",
                 }
             },
             False,
         ),
-        # Scenario 5: `docs` directory with sphinx-like structure
+        # Scenario 5: `docs` directory with capitalized filenames
+        (
+            {
+                "files": {
+                    "docs/INDEX.md": "# Capitalized documentation index",
+                }
+            },
+            True,
+        ),
+        # Scenario 6: `docs` directory with capitalized README
+        (
+            {
+                "files": {
+                    "docs/README.md": "# Capitalized docs README",
+                }
+            },
+            True,
+        ),
+        # Scenario 7: Capitalized `Docs` directory and nested files
+        (
+            {
+                "files": {
+                    "Docs/Source/README.MD": "# Mixed-case nested docs README",
+                }
+            },
+            True,
+        ),
+        # Scenario 8: Uppercase `DOCS` directory and `SRC` index
+        (
+            {
+                "files": {
+                    "DOCS/SRC/Index.RST": "Uppercase docs src index",
+                }
+            },
+            True,
+        ),
+        # Scenario 9: Case collision between top-level file and `docs/` directory
+        (
+            {
+                "files": {
+                    "DOCS": "Not a directory",
+                    "docs/README.md": "# Actual docs README",
+                }
+            },
+            True,
+        ),
+        # Scenario 10: `docs` directory with sphinx-like structure
         (
             {
                 "files": {
@@ -658,7 +705,7 @@ def test_commit_frequency_data(  # noqa: PLR0913, PLR0917
             },
             True,
         ),
-        # Scenario 6: `docs` directory with sphinx-like structure
+        # Scenario 11: `docs` directory with sphinx-like structure
         (
             {
                 "files": {
@@ -667,7 +714,7 @@ def test_commit_frequency_data(  # noqa: PLR0913, PLR0917
             },
             True,
         ),
-        # Scenario 6: `docs` directory with a readme under source dir
+        # Scenario 12: `docs` directory with a readme under source dir
         (
             {
                 "files": {
