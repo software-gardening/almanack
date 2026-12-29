@@ -171,6 +171,40 @@ def detect_encoding(blob_data: bytes) -> str:
     raise ValueError("Encoding could not be detected.")
 
 
+def _find_entry_case_insensitive(
+    repo: pygit2.Repository,
+    current_tree: pygit2.Tree,
+    path_parts: list[str],
+) -> Optional[pygit2.Object]:
+    """
+    Recursively search a Git tree for a blob matching ``path_parts``
+    case-insensitively.
+
+    Exploring all case-insensitive matches at each directory level ensures
+    that a file or subdirectory sharing a case-folded name with another tree
+    (for example, a top-level ``DOCS`` file alongside a ``docs/`` directory)
+    does not shadow the target file.
+    """
+    part = path_parts[0]
+    is_last = len(path_parts) == 1
+
+    for entry in current_tree:
+        if entry.name.lower() != part:
+            continue
+        if is_last and entry.type == pygit2.GIT_OBJECT_BLOB:
+            return entry
+        if not is_last and entry.type == pygit2.GIT_OBJECT_TREE:
+            match = _find_entry_case_insensitive(
+                repo=repo,
+                current_tree=repo[entry.id],
+                path_parts=path_parts[1:],
+            )
+            if match is not None:
+                return match
+
+    return None
+
+
 def find_file(
     repo: pygit2.Repository,
     filepath: str,
@@ -210,25 +244,13 @@ def find_file(
         else:
             # Split the path into parts for case-insensitive comparison
             path_parts = full_path.lower().split("/")
-            current_tree = tree
-            for i, part in enumerate(path_parts):
-                try:
-                    # Find the entry in the current tree that matches the part (case-insensitive)
-                    entry = next(e for e in current_tree if e.name.lower() == part)
-                except StopIteration:
-                    break  # If no matching entry is found, break the loop
-
-                if entry.type == pygit2.GIT_OBJECT_TREE:
-                    # If the entry is a tree, update the current tree to this entry
-                    current_tree = repo[entry.id]
-                elif entry.type == pygit2.GIT_OBJECT_BLOB:
-                    # If the entry is a blob and it's the last part, return the entry
-                    if i == len(path_parts) - 1:
-                        return entry
-                    else:
-                        break  # If it's not the last part, break the loop
-                else:
-                    break  # If the entry is neither a tree nor a blob, break the loop
+            match = _find_entry_case_insensitive(
+                repo=repo,
+                current_tree=tree,
+                path_parts=path_parts,
+            )
+            if match is not None:
+                return match
 
     # Return None if no valid file is found
     return None

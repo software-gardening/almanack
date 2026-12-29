@@ -426,6 +426,23 @@ def test_file_exists_in_repo_subdir(
             [".md", ".txt", ".rtf", ".rst", ""],
             "README.txt",
         ),
+        (
+            [
+                {
+                    "files": {
+                        "DOCS": "top-level file colliding on case",
+                        "Docs/other.txt": "non-matching sibling dir",
+                        "docs/README.md": "# Nested docs readme",
+                    },
+                    "commit-date": datetime(2023, 1, 1),
+                    "author": {"name": "Author One", "email": "author1@example.com"},
+                },
+            ],
+            "docs/readme.md",
+            True,
+            [""],
+            "README.md",
+        ),
     ],
 )
 def test_find_file(  # noqa: PLR0913, PLR0917
